@@ -9,3 +9,6 @@ stow -t ~/ dotfiles
 
 ## Useful tips
 `fzf kill -9 **<TAB>` to kill a process using fzf
+
+## Vim
+- Markdown files are set to the `markdown` filetype for syntax highlighting.
