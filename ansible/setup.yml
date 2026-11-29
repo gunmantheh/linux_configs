@@ -1,0 +1,78 @@
+---
+- name: Recreate the Linux configs workstation setup
+  hosts: all
+  gather_facts: true
+
+  vars:
+    config_repo: https://github.com/gunmantheh/linux_configs.git
+    config_dir: "{{ ansible_env.HOME }}/linux_configs"
+    apt_packages:
+      - bat
+      - btop
+      - build-essential
+      - curl
+      - eza
+      - filezilla
+      - flatpak
+      - fonts-firacode
+      - fzf
+      - git
+      - ncdu
+      - neofetch
+      - neovim
+      - nfs-kernel-server
+      - openvpn
+      - ranger
+      - stow
+      - tlp
+      - tmux
+      - yt-dlp
+      - zoxide
+      - zsh
+
+  tasks:
+    - name: Install distro packages
+      become: true
+      ansible.builtin.apt:
+        name: "{{ apt_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Add Flathub
+      ansible.builtin.command:
+        argv:
+          - flatpak
+          - remote-add
+          - --user
+          - --if-not-exists
+          - flathub
+          - https://dl.flathub.org/repo/flathub.flatpakrepo
+      changed_when: false
+
+    - name: Install Nod from Flathub
+      community.general.flatpak:
+        name: io.n8n.Nod
+        remote: flathub
+        method: user
+        state: present
+
+    - name: Download dotfiles repository
+      become: false
+      ansible.builtin.git:
+        repo: "{{ config_repo }}"
+        dest: "{{ config_dir }}"
+        version: master
+
+    - name: Stow dotfiles into the user's home directory
+      become: false
+      ansible.builtin.command:
+        argv:
+          - stow
+          - --verbose=1
+          - --target
+          - "{{ ansible_env.HOME }}"
+          - dotfiles
+        chdir: "{{ config_dir }}"
+      register: stow_result
+      changed_when: stow_result.stdout != ""
