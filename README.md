@@ -9,15 +9,14 @@ stow -t ~/ dotfiles
 
 ## Recreate the setup with Ansible
 
-On an Ubuntu/Debian-based target with Ansible installed, add the Flatpak
-collection and run the playbook as the target user:
+From a machine with Ansible installed, run the playbook against the
+Ubuntu/Debian-based target:
 
 ```bash
-ansible-galaxy collection install community.general
 ansible-playbook -i 'target-host,' ansible/setup.yml --ask-become-pass
 ```
 
-The playbook installs the listed distro packages and Flatpak app, clones this
+The playbook installs the listed distro packages and Atuin, clones this
 repository into `~/linux_configs`, then uses GNU Stow to link `dotfiles/` into
 the user's home directory. Existing conflicting config files are not replaced;
 move or back them up before running if needed.

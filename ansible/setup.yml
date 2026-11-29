@@ -13,7 +13,6 @@
       - curl
       - eza
       - filezilla
-      - flatpak
       - fonts-firacode
       - fzf
       - git
@@ -65,24 +64,6 @@
               esac
             force: false
             mode: "0644"
-
-    - name: Add Flathub
-      ansible.builtin.command:
-        argv:
-          - flatpak
-          - remote-add
-          - --user
-          - --if-not-exists
-          - flathub
-          - https://dl.flathub.org/repo/flathub.flatpakrepo
-      changed_when: false
-
-    - name: Install Nod from Flathub
-      community.general.flatpak:
-        name: io.n8n.Nod
-        remote: flathub
-        method: user
-        state: present
 
     - name: Download dotfiles repository
       become: false
