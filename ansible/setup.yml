@@ -39,6 +39,33 @@
         update_cache: true
         cache_valid_time: 3600
 
+    - name: Install Atuin for the login user
+      tags: [atuin]
+      become: false
+      block:
+        # Use setup.atuin.sh's binary installer; Stow owns shell integration.
+        - name: Install the Atuin binary
+          ansible.builtin.shell: |
+            set -o pipefail
+            curl --proto '=https' --tlsv1.2 -LsSf \
+              https://github.com/atuinsh/atuin/releases/latest/download/atuin-installer.sh | sh
+          args:
+            executable: /bin/bash
+            creates: "{{ ansible_env.HOME }}/.atuin/bin/atuin"
+          environment:
+            ATUIN_NO_MODIFY_PATH: "1"
+
+        - name: Provide the environment file sourced by .zshrc
+          ansible.builtin.copy:
+            dest: "{{ ansible_env.HOME }}/.atuin/bin/env"
+            content: |
+              case ":$PATH:" in
+                *:"$HOME/.atuin/bin":*) ;;
+                *) export PATH="$HOME/.atuin/bin:$PATH" ;;
+              esac
+            force: false
+            mode: "0644"
+
     - name: Add Flathub
       ansible.builtin.command:
         argv:
