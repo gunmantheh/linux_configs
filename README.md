@@ -7,6 +7,9 @@ use
 stow -t ~/ dotfiles
 ```
 
+Zsh puts `~/.local/bin` on `PATH` before loading plugins and keeps each
+directory only once when you reload `.zshrc`.
+
 ## Recreate the setup with Ansible
 
 From a machine with Ansible installed, run the playbook against the
