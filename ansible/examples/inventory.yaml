@@ -1,11 +1,17 @@
 all:
+  vars:
+    # `op` runs on the control machine. Replace ExampleVault with your vault;
+    # this example uses one item per inventory hostname (e.g. op://ExampleVault/build/password).
+    sudo_password_ref: "op://Ansible/{{ inventory_hostname }}/password"
+    ansible_become_password: "{{ lookup('pipe', 'op read ' ~ (sudo_password_ref | quote)) }}"
+
   hosts:
     # 1. Just a hostname: use your usual SSH settings.
     basic.example.org:
 
     # 2. Inventory labels: the strata maintenance playbook selects this host.
     gpu.example.org:
-      tags: [strata, gpu]
+      host_labels: [strata, gpu]
 
     # 3. Target a short alias while connecting to a specific IP, user and port.
     build:
