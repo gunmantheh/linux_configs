@@ -31,5 +31,16 @@ This uses Atuin's official binary installer without editing shell startup
 files. The repo's `.zshrc` already initializes Atuin. Reruns keep the installed
 version, history, and sync settings.
 
+## Strata maintenance
+
+```bash
+ansible-playbook -i ansible/inventory.yaml ansible/strata-maintenance.yaml
+```
+
+Only hosts with `strata` in their inventory `tags` list receive maintenance.
+On those hosts the playbook stops Strata, updates it, and launches the
+Swift-Large preset as a transient systemd service. Check its output with
+`journalctl -u strata-launch.service` on the host.
+
 ## Useful tips
 `fzf kill -9 **<TAB>` to kill a process using fzf

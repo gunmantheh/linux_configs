@@ -1,28 +1,40 @@
-- name: Strata maintenance — kill, update, relaunch
+- name: Select servers tagged strata from inventory
   hosts: all
+  gather_facts: false
+  tasks:
+    - name: Group matching hosts without connecting to them
+      ansible.builtin.group_by:
+        key: strata_maintenance_targets
+      when: "'strata' in (tags | default([]))"
+      changed_when: false
+
+- name: Strata maintenance — stop, update, relaunch
+  hosts: strata_maintenance_targets
+  gather_facts: false
   become: true
   tasks:
-    - name: Check if strata process is running
+    - name: Stop any running strata processes
+      ansible.builtin.command: pkill -TERM -x strata
+      register: strata_stop
+      changed_when: strata_stop.rc == 0
+      failed_when: strata_stop.rc not in [0, 1]
+
+    - name: Wait until strata has exited before updating
       ansible.builtin.command: pgrep -x strata
-      register: strata_pid
+      register: strata_check
       changed_when: false
-      failed_when: false
-
-    - name: Kill strata process if running
-      ansible.builtin.command: kill {{ strata_pid.stdout }}
-      when: strata_pid.stdout | length > 0
-      changed_when: true
-
-    - name: Wait for process to die
-      ansible.builtin.command: sleep 5
-      changed_when: false
+      failed_when: strata_check.rc not in [0, 1]
+      until: strata_check.rc != 0
+      retries: 30
+      delay: 1
+      when: strata_stop.changed
 
     - name: Run strata update
       ansible.builtin.command: strata update
       changed_when: true
 
-    - name: Relaunch strata (async, runs indefinitely)
-      ansible.builtin.shell: strata launch --preset Swift-Large --restart --no-tui
-      async: 3600
-      poll: 0
+    - name: Launch strata as a detached systemd service
+      ansible.builtin.command: >-
+        systemd-run --unit=strata-launch --collect --same-dir --property=Type=exec
+        strata launch --preset Swift-Large --restart --no-tui
       changed_when: true
