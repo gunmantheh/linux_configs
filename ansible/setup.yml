@@ -1,0 +1,86 @@
+---
+- name: Recreate the Linux configs workstation setup
+  hosts: all
+  gather_facts: true
+
+  vars:
+    config_repo: https://github.com/gunmantheh/linux_configs.git
+    config_dir: "{{ ansible_env.HOME }}/linux_configs"
+    apt_packages:
+      - bat
+      - btop
+      - build-essential
+      - curl
+      - eza
+      - filezilla
+      - fonts-firacode
+      - fzf
+      - git
+      - ncdu
+      - neofetch
+      - neovim
+      - nfs-kernel-server
+      - openvpn
+      - ranger
+      - stow
+      - tlp
+      - tmux
+      - yt-dlp
+      - zoxide
+      - zsh
+
+  tasks:
+    - name: Install distro packages
+      become: true
+      ansible.builtin.apt:
+        name: "{{ apt_packages }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install Atuin for the login user
+      tags: [atuin]
+      become: false
+      block:
+        # Use setup.atuin.sh's binary installer; Stow owns shell integration.
+        - name: Install the Atuin binary
+          ansible.builtin.shell: |
+            set -o pipefail
+            curl --proto '=https' --tlsv1.2 -LsSf \
+              https://github.com/atuinsh/atuin/releases/latest/download/atuin-installer.sh | sh
+          args:
+            executable: /bin/bash
+            creates: "{{ ansible_env.HOME }}/.atuin/bin/atuin"
+          environment:
+            ATUIN_NO_MODIFY_PATH: "1"
+
+        - name: Provide the environment file sourced by .zshrc
+          ansible.builtin.copy:
+            dest: "{{ ansible_env.HOME }}/.atuin/bin/env"
+            content: |
+              case ":$PATH:" in
+                *:"$HOME/.atuin/bin":*) ;;
+                *) export PATH="$HOME/.atuin/bin:$PATH" ;;
+              esac
+            force: false
+            mode: "0644"
+
+    - name: Download dotfiles repository
+      become: false
+      ansible.builtin.git:
+        repo: "{{ config_repo }}"
+        dest: "{{ config_dir }}"
+        version: master
+
+    - name: Stow dotfiles into the user's home directory
+      become: false
+      ansible.builtin.command:
+        argv:
+          - stow
+          - --verbose=1
+          - --target
+          - "{{ ansible_env.HOME }}"
+          - dotfiles
+        chdir: "{{ config_dir }}"
+      register: stow_result
+      changed_when: stow_result.stdout != ""
