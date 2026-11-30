@@ -1,0 +1,37 @@
+all:
+  hosts:
+    # 1. Just a hostname: use your usual SSH settings.
+    basic.example.org:
+
+    # 2. Inventory labels: the strata maintenance playbook selects this host.
+    gpu.example.org:
+      tags: [strata, gpu]
+
+    # 3. Target a short alias while connecting to a specific IP, user and port.
+    build:
+      ansible_host: 192.0.2.10
+      ansible_user: builder
+      ansible_port: 2222
+
+    # 4. Reach a private host through an SSH jump host.
+    internal.example.org:
+      ansible_ssh_common_args: "-o ProxyJump=ops@bastion.example.org"
+
+  children:
+    # 5. Share SSH settings across a group; override one host's login.
+    webservers:
+      vars:
+        ansible_user: deploy
+        ansible_ssh_private_key_file: ~/.ssh/example_deploy
+      hosts:
+        web01.example.org:
+        web02.example.org:
+          ansible_user: webadmin
+
+    # 6. Target multiple groups together with the parent group "production".
+    production:
+      children:
+        webservers:
+        databases:
+          hosts:
+            db01.example.org:

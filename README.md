@@ -31,6 +31,18 @@ This uses Atuin's official binary installer without editing shell startup
 files. The repo's `.zshrc` already initializes Atuin. Reruns keep the installed
 version, history, and sync settings.
 
+## Inventory examples
+
+[`ansible/examples/inventory.yaml`](ansible/examples/inventory.yaml) starts
+with a plain hostname, then shows inventory tags, SSH options, and groups.
+Preview the examples without connecting to any hosts:
+
+```bash
+ansible-inventory -i ansible/examples/inventory.yaml --graph
+```
+
+Adapt the entries you need in your local `ansible/inventory.yaml`.
+
 ## Strata maintenance
 
 ```bash
