@@ -1,0 +1,2 @@
+# Local-only Ansible inventory (hosts, IPs, users)
+ansible/inventory.yaml
