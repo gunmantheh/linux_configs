@@ -5,14 +5,22 @@
     - name: Group matching hosts without connecting to them
       ansible.builtin.group_by:
         key: strata_maintenance_targets
-      when: "'strata' in (tags | default([]))"
+      when: "'strata' in (host_labels | default([]))"
       changed_when: false
 
 - name: Strata maintenance — stop, update, relaunch
   hosts: strata_maintenance_targets
-  gather_facts: false
-  become: true
+  gather_facts: true
+  gather_subset: ['!all', '!min', user]
+  vars:
+    strata_bin: "{{ strata_executable | default(ansible_facts.user_dir ~ '/.local/bin/strata') }}"
   tasks:
+    - name: Check the strata executable before stopping processes
+      ansible.builtin.command:
+        argv: [test, -x, "{{ strata_bin }}"]
+      check_mode: false
+      changed_when: false
+
     - name: Stop any running strata processes
       ansible.builtin.command: pkill -TERM -x strata
       register: strata_stop
@@ -30,11 +38,12 @@
       when: strata_stop.changed
 
     - name: Run strata update
-      ansible.builtin.command: strata update
+      ansible.builtin.command:
+        argv: ["{{ strata_bin }}", update]
       changed_when: true
 
     - name: Launch strata as a detached systemd service
       ansible.builtin.command: >-
         systemd-run --unit=strata-launch --collect --same-dir --property=Type=exec
-        strata launch --preset Swift-Large --restart --no-tui
+        {{ strata_bin | quote }} launch --preset Swift-Large --restart --no-tui
       changed_when: true
